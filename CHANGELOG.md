@@ -10,13 +10,19 @@ This format follows Keep a Changelog and Semantic Versioning principles.
 - _None yet._
 
 ### Changed
-- _None yet._
+- Summary: Reworked the repository README into current project documentation and consolidated the release branch for promotion to `main`.
+- Why: The previous README described only the release scripts and did not explain the application architecture, sheet model, permissions, or supported development workflow; `main` also remained on an unrelated legacy project layout.
+- Files: README.md, src/TestDataSheetCsv.js
+- Validation: Confirmed the documented scripts and project paths against package.json and the tracked source tree, passed `node --check` for all root `.mjs` and `src/*.js` files, and regenerated the test-data source before confirming an exact CSV match.
 
 ### Fixed
 - _None yet._
 
 ### Removed
-- _None yet._
+- Summary: Removed obsolete UI design mockups, a copied clasp manual, an empty tracked file, and an unused workspace configuration from the maintained release tree.
+- Why: These artifacts were not referenced by production code or release tooling and made the release branch harder to navigate; the chosen UI is already represented by the production source.
+- Files: ClaspAPIMarkdown.txt, node, mockups/, src/google-sheet-timeclock.code-workspace
+- Validation: Searched tracked source and workflow references before deletion, verified the remaining test-data and migration tooling are still referenced and retained, and passed `git diff --check`.
 
 ## [2.5.0] - 2026-11-17
 

@@ -1,88 +1,93 @@
-# Timecard GAS Workflow
+# Google Sheets Timecard
 
-This repo now uses a simplified release flow:
-- One command for test deployments: `npm run push:test`
-- Three human-only commands for live releases:
-  - `CONFIRM_LIVE=YES npm run release:patch`
-  - `CONFIRM_LIVE=YES npm run release:minor`
-  - `CONFIRM_LIVE=YES npm run release:major`
+A Google Apps Script timekeeping and payroll application backed by Google Sheets. It supports employee clock-in/out, schedules, administrative time-entry review, payroll previews and exports, and California/AWS overtime rules.
 
-## Commands You Should Use
+## Main Features
 
-### Daily development and testing
-1. `npm run release:status`
-2. `npm run push:test`
+- Employee clock-in/out with note prompts, missed-time entry, and recent-entry history
+- Schedule and work-week configuration persisted in the `Schedule` sheet
+- Admin review with verify, edit, delete, restore, and drill-down workflows
+- Payroll preview and CSV export with permission-gated actions
+- California daily and weekly overtime, plus AWS daily-threshold support
+- Responsive, modal-based employee and administrator interfaces
+- Test-environment data synchronization and reset tooling
 
-`push:test` does the full test path:
-- Bumps push build version (`version:push`)
-- Syncs test data (`sync:testdata`)
-- Switches to test environment (`env:test`)
-- Pushes and deploys to test Apps Script deployment
+## Repository Layout
 
-### Before production release
-1. Review current changes:
-  - `git status`
-2. Confirm the working tree contains only the changes you want to ship.
-  - Release commands now auto-stage (`git add -A`) and include all current changes in the release commit.
+- `src/Code.js` — server-side Apps Script logic, data access, payroll, permissions, and web-app entry point
+- `src/UserInterface.js` — employee/admin host UI, actions, and modal orchestration
+- `src/ScheduleHTML.html` — schedule and AWS configuration interface
+- `src/*HTML.html` — focused employee and admin modal interfaces
+- `src/DataMigration.js` — idempotent migration support for older sheet schemas
+- `src/TestEnviromentReset.js` — test-sheet reset workflow
+- `test data sheet.csv` — test fixture source; `src/TestDataSheetCsv.js` is generated from it
+- `CHANGELOG.md` — release history and unreleased change log
 
-### Production release (human-only)
-1. `npm run release:status`
-2. Pick one release type:
-   - Patch: `CONFIRM_LIVE=YES npm run release:patch`
-   - Minor: `CONFIRM_LIVE=YES npm run release:minor`
-   - Major: `CONFIRM_LIVE=YES npm run release:major`
+## Sheet Model
 
-Each release command now does all release work:
-- Auto-stages all current repo changes (`git add -A`)
-- Semantic version bump
-- Automatic release commit with clear type label:
-  - `release(patch): vX.Y.Z`
-  - `release(minor): vX.Y.Z`
-  - `release(major): vX.Y.Z`
-- Automatically rolls `CHANGELOG.md` from `Unreleased` into a dated version section for that release
-- Git tag creation via `npm version`
-- Automatic `git push` and `git push --tags` before live deployment
-- Live environment switch
-- Live `clasp push` and `clasp deploy`
+The active application uses these sheets:
 
-## Safety Rules
+- `DataEntry` — current time entries
+- `Archive` — historical and archived entries
+- `AdminUsers` — administrator emails and comma-separated permissions
+- `Schedule` — schedule roster and AWS state in `schedule_state_json`
 
-### Agent safety
-- Agents are only allowed to run: `npm run push:test`
-- Agents must never run live release scripts.
+Permission values are `edit`, `verify`, `payroll`, and `export`. The legacy `admin` value does not implicitly grant those permissions.
 
-### Release consistency guarantee
-- Release commands push Git commit + tags first, then deploy to clasp.
-- This guarantees every live deployed release version exists in remote Git with a matching tag.
+## Local Setup
 
-### Live release safety gate
-- Live release scripts require `CONFIRM_LIVE=YES`.
-- Without that variable, release is blocked immediately by `guard-live-release.mjs`.
+1. Install dependencies:
 
-## Removed/Deprecated Scripts
+   ```sh
+   npm install
+   ```
 
-The following scripts were removed to reduce ambiguity:
-- `push`
-- `deploy`
-- `deploy:test`
-- `deploy:live`
-- `open:test`
-- `open:live`
+2. Authenticate clasp:
 
-## Quick Reference
+   ```sh
+   npm run login
+   ```
 
-- Check status: `npm run release:status`
-- Test deploy: `npm run push:test`
-- Live patch release: `CONFIRM_LIVE=YES npm run release:patch`
-- Live minor release: `CONFIRM_LIVE=YES npm run release:minor`
-- Live major release: `CONFIRM_LIVE=YES npm run release:major`
+3. Check the active environment:
 
-## Changelog Workflow
+   ```sh
+   npm run env:status
+   ```
 
-- Keep `CHANGELOG.md` updated in the `Unreleased` section for every non-trivial change.
-- On `release:patch|minor|major`, the release script automatically moves `Unreleased` notes into `## [version] - YYYY-MM-DD` and resets `Unreleased`.
-- Each entry should include:
-  - What changed
-  - Why it changed
-  - Key files touched
-  - Validation performed
+The repository keeps separate test and live clasp configuration files. Agents must not run live environment or release commands.
+
+## Development and Test Deployment
+
+Review the branch before testing:
+
+```sh
+npm run release:status
+```
+
+For the supported automated test deployment:
+
+```sh
+npm run push:test
+```
+
+This command bumps the push build, regenerates the Apps Script test-data source, switches to the test environment, and pushes/deploys to the test Apps Script project.
+
+## Live Releases
+
+Live releases are human-only operations and require an explicit confirmation gate:
+
+```sh
+CONFIRM_LIVE=YES npm run release:patch
+CONFIRM_LIVE=YES npm run release:minor
+CONFIRM_LIVE=YES npm run release:major
+```
+
+The release scripts create the version commit and tag, update the changelog, push Git history first, and then deploy to the live Apps Script environment. Do not run a live command to validate ordinary development work.
+
+## Contribution and Changelog Rules
+
+- Keep changes focused and preserve the existing Apps Script-only architecture.
+- Prefer `Entry ID` lookups when mutating records.
+- Enforce permissions on the server with `hasPermission()` and gate corresponding UI controls.
+- Update `CHANGELOG.md` under `Unreleased` for non-trivial changes, including the change, reason, files, and validation.
+- Run the smallest relevant validation and avoid committing generated or local environment artifacts.
