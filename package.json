@@ -1,0 +1,34 @@
+{
+  "name": "timecard-gas-project",
+  "version": "2.5.0",
+  "description": "A Google Apps Script TimeCard project",
+  "main": "src/Code.js",
+  "scripts": {
+    "login": "clasp login --no-localhost",
+    "pull": "clasp pull",
+    "open": "clasp open",
+    "create": "clasp create --type sheets --title \"TimeCard\" --rootDir ./src",
+    "env:status": "node clasp-env.mjs status",
+    "env:test": "node clasp-env.mjs test",
+    "env:live": "node clasp-env.mjs live",
+    "version:push": "node bump-push-version.mjs",
+    "sync:testdata": "node sync-test-data-csv.mjs",
+    "push:test": "npm run version:push && npm run sync:testdata && npm run env:test && clasp push && clasp deploy -i AKfycbxjg3UEh-SA3Oip3HixWsRrr7oS5uDgyAlJ4LCI0EqmgUzMLB2KID-DJnQM8cXu4Gjf -d \"Deployed from OpenCode\"",
+    "release:status": "git status -sb && git log --oneline --decorate -n 10",
+    "release:live": "node guard-live-release.mjs && git push && git push --tags && npm run env:live && clasp push && clasp deploy --deploymentId AKfycbxGxJVbfVxUDNH75QieX9SCzplO5hwvt5hGckNWYhwibfe18qBngByILqIuf7zHdifa --description \"Release v$npm_package_version\"",
+    "release:patch": "node run-release.mjs patch",
+    "release:minor": "node run-release.mjs minor",
+    "release:major": "node run-release.mjs major",
+    "version": "node sync-script-version.mjs && node update-changelog-for-release.mjs && git add src/Code.js CHANGELOG.md"
+  },
+  "keywords": [
+    "google-apps-script",
+    "timecard",
+    "google-sheets"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "@google/clasp": "^3.3.0"
+  }
+}
